@@ -10,7 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Colors } from '../theme/colors';
 
 export const UploadSpotScreen: React.FC = () => {
-  const { submitPlace, places, theme, triggerHaptic } = useApp();
+  const { submitPlace, places, theme, triggerHaptic, user } = useApp();
   const isDark = theme === 'dark';
 
   const [name, setName] = useState('');
@@ -158,7 +158,7 @@ export const UploadSpotScreen: React.FC = () => {
         website: website || 'N/A',
         coverImage: coverImg,
         images: uploadedPhotos,
-        submittedBy: 'current_user',
+        submittedBy: user?.username || 'current_user',
         familyFriendly: true
       });
 
@@ -176,7 +176,7 @@ export const UploadSpotScreen: React.FC = () => {
 
   return (
     <ScrollView 
-      style={[styles.container, { backgroundColor: isDark ? '#08090C' : '#F7F9FB' }]}
+      style={[styles.container, { backgroundColor: isDark ? Colors.dark.background : Colors.light.background }]}
       contentContainerStyle={styles.scrollContent}
     >
       <View style={styles.header}>

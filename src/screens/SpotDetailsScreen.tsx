@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Text, ScrollView, TouchableOpacity, TextInput, Dimensions, Image, ImageBackground, Animated, Modal, KeyboardAvoidingView, Platform, SafeAreaView } from 'react-native';
+import { StyleSheet, View, Text, ScrollView, TouchableOpacity, TextInput, Dimensions, Image, ImageBackground, Animated, Modal, KeyboardAvoidingView, Platform, SafeAreaView, Share, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
 import { useApp } from '../context/AppContext';
 import { calculateDistance } from '../services/firebase';
 import GlassCard from '../components/GlassCard';
@@ -13,10 +14,11 @@ interface SpotDetailsScreenProps {
   placeId: string;
   onBack: () => void;
   userCoords: { latitude: number; longitude: number };
+  onSelectPlace?: (placeId: string) => void;
 }
 
-export const SpotDetailsScreen: React.FC<SpotDetailsScreenProps> = ({ placeId, onBack, userCoords }) => {
-  const { places, reviews, submitReview, toggleSavePlace, user, theme, triggerHaptic } = useApp();
+export const SpotDetailsScreen: React.FC<SpotDetailsScreenProps> = ({ placeId, onBack, userCoords, onSelectPlace }) => {
+  const { places, reviews, submitReview, toggleSavePlace, user, theme, triggerHaptic, leaderboard, toggleFollowUser } = useApp();
   const isDark = theme === 'dark';
 
   const place = places.find(p => p.id === placeId);
@@ -58,6 +60,9 @@ export const SpotDetailsScreen: React.FC<SpotDetailsScreenProps> = ({ placeId, o
 
   const [sortOption, setSortOption] = useState<'latest' | 'helpful' | 'highest'>('latest');
 
+  // Curator Modal State
+  const [curatorModalVisible, setCuratorModalVisible] = useState(false);
+
   if (!place) return null;
 
   const distance = calculateDistance(
@@ -68,6 +73,76 @@ export const SpotDetailsScreen: React.FC<SpotDetailsScreenProps> = ({ placeId, o
   );
 
   const isSaved = user?.savedPlaces.includes(place.id) || false;
+
+  const uploader = React.useMemo(() => {
+    const username = place.submittedBy;
+    if (user && user.username === username) {
+      return {
+        username: user.username,
+        profilePicture: user.profilePicture,
+        badge: user.badge
+      };
+    }
+    const matchedCurator = leaderboard.find(l => l.username === username);
+    if (matchedCurator) {
+      return {
+        username: matchedCurator.username,
+        profilePicture: matchedCurator.profilePicture,
+        badge: matchedCurator.badge
+      };
+    }
+    // Fallback defaults
+    return {
+      username,
+      profilePicture: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+      badge: 'Explorer'
+    };
+  }, [place.submittedBy, user, leaderboard]);
+
+  const isFollowing = user?.following.includes(uploader.username) || false;
+
+  const followersCount = React.useMemo(() => {
+    const baseCount = uploader.username.length * 15 + 40;
+    return isFollowing ? baseCount + 1 : baseCount;
+  }, [uploader.username, isFollowing]);
+
+  const handleOpenDirections = () => {
+    triggerHaptic();
+    const lat = place.coordinates.latitude;
+    const lng = place.coordinates.longitude;
+    const label = encodeURIComponent(place.name);
+    
+    const url = Platform.select({
+      ios: `maps:0,0?q=${label}@${lat},${lng}`,
+      android: `geo:0,0?q=${lat},${lng}(${label})`,
+      default: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+    });
+
+    Linking.canOpenURL(url)
+      .then((supported) => {
+        if (supported) {
+          Linking.openURL(url);
+        } else {
+          const browserUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+          Linking.openURL(browserUrl);
+        }
+      })
+      .catch(() => {
+        const browserUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+        Linking.openURL(browserUrl);
+      });
+  };
+
+  const handleShare = async () => {
+    try {
+      triggerHaptic();
+      await Share.share({
+        message: `Check out this amazing spot on Nearbyy: ${place.name} located at ${place.address}!`,
+      });
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
   const handleReviewSubmit = () => {
     if (!reviewText) return;
@@ -110,12 +185,16 @@ export const SpotDetailsScreen: React.FC<SpotDetailsScreenProps> = ({ placeId, o
             style={styles.immersiveGradient}
           >
             <View style={styles.topActionsRow}>
-              <TouchableOpacity style={styles.circleBtn} onPress={handleBack}>
-                <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+              <TouchableOpacity onPress={handleBack} activeOpacity={0.8}>
+                <BlurView tint="dark" intensity={75} style={[styles.circleBtn, { marginLeft: 0 }]}>
+                  <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+                </BlurView>
               </TouchableOpacity>
               <View style={styles.topRightActions}>
-                <TouchableOpacity style={styles.circleBtn} onPress={() => toggleSavePlace(place.id)}>
-                  <Ionicons name={isSaved ? "bookmark" : "bookmark-outline"} size={20} color={isSaved ? Colors.primary : "#FFFFFF"} />
+                <TouchableOpacity onPress={() => toggleSavePlace(place.id)} activeOpacity={0.8}>
+                  <BlurView tint="dark" intensity={75} style={styles.circleBtn}>
+                    <Ionicons name={isSaved ? "bookmark" : "bookmark-outline"} size={20} color={isSaved ? Colors.primary : "#FFFFFF"} />
+                  </BlurView>
                 </TouchableOpacity>
               </View>
             </View>
@@ -138,24 +217,70 @@ export const SpotDetailsScreen: React.FC<SpotDetailsScreenProps> = ({ placeId, o
 
         {/* Action Button Strip */}
         <View style={styles.actionStrip}>
-          <TouchableOpacity style={styles.actionBtn}>
-            <Ionicons name="navigate" size={18} color={Colors.primary} />
-            <Text style={styles.actionBtnText}>Directions</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn}>
-            <Ionicons name="share-social" size={18} color={Colors.primary} />
-            <Text style={styles.actionBtnText}>Share</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => { triggerHaptic(); setAddReviewModalVisible(true); }}>
-            <Ionicons name="create" size={18} color={Colors.primary} />
-            <Text style={styles.actionBtnText}>Add Review</Text>
-          </TouchableOpacity>
+          <GlassCard style={{ flex: 0.31 }}>
+            <TouchableOpacity style={[styles.actionBtn, { flex: 1, borderWidth: 0, backgroundColor: 'transparent', height: '100%' }]} onPress={handleOpenDirections}>
+              <Ionicons name="navigate" size={18} color={Colors.primary} />
+              <Text style={styles.actionBtnText}>Directions</Text>
+            </TouchableOpacity>
+          </GlassCard>
+          <GlassCard style={{ flex: 0.31 }}>
+            <TouchableOpacity style={[styles.actionBtn, { flex: 1, borderWidth: 0, backgroundColor: 'transparent', height: '100%' }]} onPress={handleShare}>
+              <Ionicons name="share-social" size={18} color={Colors.primary} />
+              <Text style={styles.actionBtnText}>Share</Text>
+            </TouchableOpacity>
+          </GlassCard>
+          <GlassCard style={{ flex: 0.31 }}>
+            <TouchableOpacity style={[styles.actionBtn, { flex: 1, borderWidth: 0, backgroundColor: 'transparent', height: '100%' }]} onPress={() => { triggerHaptic(); setAddReviewModalVisible(true); }}>
+              <Ionicons name="create" size={18} color={Colors.primary} />
+              <Text style={styles.actionBtnText}>Add Review</Text>
+            </TouchableOpacity>
+          </GlassCard>
         </View>
 
         {/* Description */}
         <View style={styles.fullWidthSection}>
           <Text style={[styles.sectionTitle, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>About this Spot</Text>
           <Text style={[styles.descText, { color: isDark ? '#A0A5B5' : '#4E5464' }]}>{place.description}</Text>
+        </View>
+        <View style={[styles.sectionDivider, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }]} />
+
+        {/* Spot Curator */}
+        <View style={styles.fullWidthSection}>
+          <Text style={[styles.sectionTitle, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>Spot Curator</Text>
+          <GlassCard style={styles.curatorCard}>
+            <View style={styles.curatorRow}>
+              <TouchableOpacity 
+                style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }} 
+                activeOpacity={0.7} 
+                onPress={() => { triggerHaptic(); setCuratorModalVisible(true); }}
+              >
+                <Image source={{ uri: uploader.profilePicture }} style={styles.curatorAvatar} />
+                <View style={styles.curatorMeta}>
+                  <Text style={[styles.curatorName, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>Uploaded by @{uploader.username}</Text>
+                  <View style={styles.curatorBadgeRow}>
+                    <Ionicons name="ribbon-outline" size={12} color={Colors.primary} style={{ marginRight: 4 }} />
+                    <Text style={styles.curatorBadgeText}>{uploader.badge}</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+              {user && user.username !== uploader.username && (
+                <TouchableOpacity 
+                  style={[
+                    styles.curatorFollowBtn, 
+                    { backgroundColor: isFollowing ? 'rgba(99, 102, 241, 0.1)' : Colors.primary }
+                  ]}
+                  onPress={() => {
+                    triggerHaptic();
+                    toggleFollowUser(uploader.username);
+                  }}
+                >
+                  <Text style={[styles.curatorFollowText, { color: isFollowing ? Colors.primary : '#FFFFFF' }]}>
+                    {isFollowing ? 'Following' : 'Follow'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </GlassCard>
         </View>
         <View style={[styles.sectionDivider, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }]} />
 
@@ -279,7 +404,7 @@ export const SpotDetailsScreen: React.FC<SpotDetailsScreenProps> = ({ placeId, o
 
     {/* Add Review Full Screen Modal */}
     <Modal visible={addReviewModalVisible} animationType="slide" transparent={false}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#12141A' : '#FFFFFF' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? Colors.dark.background : Colors.light.background }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, paddingTop: Platform.OS === 'ios' ? 20 : 40, paddingBottom: 40 }}>
           
@@ -333,6 +458,146 @@ export const SpotDetailsScreen: React.FC<SpotDetailsScreenProps> = ({ placeId, o
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
+
+    {/* Curator Profile Full Screen Modal */}
+    <Modal visible={curatorModalVisible} animationType="slide" transparent={false}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? Colors.dark.background : Colors.light.background }}>
+        <ScrollView style={{ flex: 1 }}>
+          {/* Header Banner */}
+          <ImageBackground 
+            source={{ uri: 'https://images.unsplash.com/photo-1608958416790-2cf8f83060cb?w=600&auto=format&fit=crop&q=80' }} 
+            style={{ height: 180, width: '100%', justifyContent: 'flex-start' }}
+          >
+            <LinearGradient
+              colors={['rgba(0,0,0,0.6)', 'transparent']}
+              style={{ flex: 1, padding: 16 }}
+            >
+              <TouchableOpacity 
+                onPress={() => setCuratorModalVisible(false)} 
+                style={{ backgroundColor: 'rgba(0,0,0,0.5)', padding: 8, borderRadius: 20, alignSelf: 'flex-start' }}
+              >
+                <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+            </LinearGradient>
+          </ImageBackground>
+
+          {/* Profile Details Container */}
+          <View style={{ paddingHorizontal: 20, marginTop: -50, alignItems: 'center' }}>
+            <Image 
+              source={{ uri: uploader.profilePicture }} 
+              style={{ width: 100, height: 100, borderRadius: 50, borderWidth: 4, borderColor: isDark ? Colors.dark.background : Colors.light.background, backgroundColor: '#1E2229' }} 
+            />
+            
+            <Text style={{ fontSize: 24, fontWeight: '900', color: isDark ? '#FFFFFF' : '#1A1D24', marginTop: 12 }}>
+              @{uploader.username}
+            </Text>
+            
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, backgroundColor: 'rgba(99,102,241,0.1)', paddingVertical: 4, paddingHorizontal: 12, borderRadius: 12 }}>
+              <Ionicons name="ribbon" size={14} color={Colors.primary} style={{ marginRight: 4 }} />
+              <Text style={{ color: Colors.primary, fontWeight: '700', fontSize: 13 }}>{uploader.badge}</Text>
+            </View>
+
+            <Text style={{ color: isDark ? '#A0A5B5' : '#4E5464', fontSize: 14, textAlign: 'center', marginVertical: 16, paddingHorizontal: 10 }}>
+              Discovering local favorites and hidden gems around Hyderabad 📍
+            </Text>
+
+            {/* Follow/Unfollow Button */}
+            {user && user.username !== uploader.username && (
+              <TouchableOpacity 
+                style={{
+                  width: '100%',
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  backgroundColor: isFollowing ? 'rgba(99, 102, 241, 0.1)' : Colors.primary,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 20,
+                  borderWidth: isFollowing ? 1 : 0,
+                  borderColor: Colors.primary,
+                }}
+                onPress={() => {
+                  triggerHaptic();
+                  toggleFollowUser(uploader.username);
+                }}
+              >
+                <Text style={{ color: isFollowing ? Colors.primary : '#FFFFFF', fontWeight: 'bold', fontSize: 15 }}>
+                  {isFollowing ? 'Following Curator' : 'Follow Curator'}
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            {/* Stats Row */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginBottom: 24 }}>
+              <GlassCard style={{ flex: 1, marginRight: 6, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: '#5B6275', fontSize: 10, fontWeight: 'bold' }}>POINTS</Text>
+                <Text style={{ color: '#FFB800', fontSize: 15, fontWeight: 'bold', marginTop: 4 }}>
+                  {leaderboard.find(l => l.username === uploader.username)?.points || 150} XP
+                </Text>
+              </GlassCard>
+
+              <GlassCard style={{ flex: 1, marginRight: 6, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: '#5B6275', fontSize: 10, fontWeight: 'bold' }}>FOLLOWERS</Text>
+                <Text style={{ color: Colors.primary, fontSize: 15, fontWeight: 'bold', marginTop: 4 }}>
+                  {followersCount}
+                </Text>
+              </GlassCard>
+
+              <GlassCard style={{ flex: 1, padding: 12, alignItems: 'center' }}>
+                <Text style={{ color: '#5B6275', fontSize: 10, fontWeight: 'bold' }}>CURATIONS</Text>
+                <Text style={{ color: Colors.success, fontSize: 15, fontWeight: 'bold', marginTop: 4 }}>
+                  {places.filter(p => p.submittedBy === uploader.username && p.status === 'Approved').length} Spots
+                </Text>
+              </GlassCard>
+            </View>
+
+            {/* Curator's Spots Section */}
+            <View style={{ width: '100%', alignItems: 'flex-start', paddingBottom: 40 }}>
+              <Text style={{ fontSize: 18, fontWeight: '900', color: isDark ? '#FFFFFF' : '#1A1D24', marginBottom: 16 }}>
+                Curated Spots
+              </Text>
+              
+              {places.filter(p => p.submittedBy === uploader.username && p.status === 'Approved').map((curatedPlace) => {
+                return (
+                  <TouchableOpacity 
+                    key={curatedPlace.id} 
+                    style={{ width: '100%', marginBottom: 12 }}
+                    onPress={() => {
+                      triggerHaptic();
+                      if (onSelectPlace) {
+                        setCuratorModalVisible(false);
+                        onSelectPlace(curatedPlace.id);
+                      }
+                    }}
+                  >
+                    <GlassCard>
+                      <View style={{ flexDirection: 'row', padding: 10, alignItems: 'center' }}>
+                        <Image source={{ uri: curatedPlace.coverImage }} style={{ width: 60, height: 60, borderRadius: 12, marginRight: 12 }} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 14, fontWeight: 'bold', color: isDark ? '#FFFFFF' : '#1A1D24' }} numberOfLines={1}>
+                            {curatedPlace.name}
+                          </Text>
+                          <Text style={{ fontSize: 11, color: '#8A92A6', marginTop: 2 }} numberOfLines={1}>
+                            {curatedPlace.category} • ⭐ {curatedPlace.overallRating}
+                          </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color="#8A92A6" />
+                      </View>
+                    </GlassCard>
+                  </TouchableOpacity>
+                );
+              })}
+
+              {places.filter(p => p.submittedBy === uploader.username && p.status === 'Approved').length === 0 && (
+                <Text style={{ color: '#8A92A6', fontSize: 13, fontStyle: 'italic' }}>
+                  No approved curations yet.
+                </Text>
+              )}
+            </View>
+
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
   </Animated.View>
 );
 };
@@ -366,10 +631,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(15, 17, 21, 0.6)',
+    backgroundColor: 'rgba(15, 17, 21, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 10,
+    overflow: 'hidden',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1.2,
   },
   body: {
     paddingHorizontal: 16,
@@ -445,6 +713,51 @@ const styles = StyleSheet.create({
   },
   fullWidthSection: {
     paddingVertical: 12,
+  },
+  curatorCard: {
+    padding: 14,
+    borderRadius: 16,
+  },
+  curatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  curatorAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    marginRight: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(99, 102, 241, 0.2)',
+  },
+  curatorMeta: {
+    flex: 1,
+  },
+  curatorName: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    letterSpacing: -0.3,
+  },
+  curatorBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  curatorBadgeText: {
+    fontSize: 11,
+    color: '#8A92A6',
+    fontWeight: '600',
+  },
+  curatorFollowBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  curatorFollowText: {
+    fontSize: 12,
+    fontWeight: 'bold',
   },
   sectionDivider: {
     height: 1,

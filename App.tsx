@@ -98,6 +98,7 @@ function MainAppContent() {
           placeId={selectedPlaceId} 
           onBack={() => { triggerHaptic(); setSelectedPlaceId(null); }}
           userCoords={userCoords}
+          onSelectPlace={handleSelectPlace}
         />
       );
     }

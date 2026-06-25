@@ -15,8 +15,19 @@ interface SearchScreenProps {
 }
 
 export const SearchScreen: React.FC<SearchScreenProps> = ({ onSelectPlace, userCoords }) => {
-  const { places, theme, triggerHaptic } = useApp();
+  const { places, theme, triggerHaptic, user, leaderboard } = useApp();
   const isDark = theme === 'dark';
+
+  const getUploaderAvatar = (submittedBy: string) => {
+    if (user && user.username === submittedBy) {
+      return user.profilePicture;
+    }
+    const matched = leaderboard.find(l => l.username === submittedBy);
+    if (matched) {
+      return matched.profilePicture;
+    }
+    return 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80';
+  };
 
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -73,10 +84,17 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onSelectPlace, userC
   });
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#08090C' : '#F4F7FB' }]}>
+    <View style={[styles.container, { backgroundColor: isDark ? Colors.dark.background : Colors.light.background }]}>
       {/* Search Header */}
       <View style={styles.header}>
-        <View style={[styles.searchBarContainer, { backgroundColor: isDark ? '#1A1D24' : '#EAECEF' }]}>
+        <View style={[
+          styles.searchBarContainer, 
+          { 
+            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(99, 102, 241, 0.12)',
+            borderWidth: 1 
+          }
+        ]}>
           <Ionicons name="search" size={20} color={isDark ? '#A0A5B5' : '#4E5464'} style={styles.searchIcon} />
           <TextInput
             placeholder="Search Hyderabad's best spots..."
@@ -93,7 +111,14 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onSelectPlace, userC
         </View>
 
         <TouchableOpacity 
-          style={[styles.filterBtn, showFilters && styles.filterBtnActive, { backgroundColor: isDark ? '#1A1D24' : '#EAECEF' }]}
+          style={[
+            styles.filterBtn, 
+            { 
+              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)',
+              borderColor: showFilters ? Colors.primary : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(99, 102, 241, 0.12)'),
+              borderWidth: 1
+            }
+          ]}
           onPress={() => { triggerHaptic(); setShowFilters(!showFilters); }}
         >
           <Ionicons name="options" size={22} color={showFilters ? Colors.primary : (isDark ? '#FFFFFF' : '#1A1D24')} />
@@ -105,47 +130,65 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onSelectPlace, userC
         <GlassCard style={styles.filtersPanel}>
           <Text style={[styles.filterSectionTitle, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>Max Distance: {maxDistance} km</Text>
           <View style={styles.sliderMock}>
-            {[5, 10, 20, 50].map((dist) => (
-              <TouchableOpacity 
-                key={dist} 
-                style={[styles.distanceChip, maxDistance === dist && styles.activeChip]}
-                onPress={() => { triggerHaptic(); setMaxDistance(dist); }}
-              >
-                <Text style={[styles.chipText, maxDistance === dist && styles.activeChipText]}>{dist}km</Text>
-              </TouchableOpacity>
-            ))}
+            {[5, 10, 20, 50].map((dist) => {
+              const isActive = maxDistance === dist;
+              return (
+                <TouchableOpacity 
+                  key={dist} 
+                  style={[
+                    styles.distanceChip, 
+                    isActive ? { backgroundColor: Colors.primary } : { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)' }
+                  ]}
+                  onPress={() => { triggerHaptic(); setMaxDistance(dist); }}
+                >
+                  <Text style={[styles.chipText, isActive ? { color: '#FFFFFF' } : { color: isDark ? '#A0A5B5' : '#4E5464' }]}>{dist}km</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           <Text style={[styles.filterSectionTitle, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>Minimum Rating</Text>
           <View style={styles.ratingRow}>
-            {[0, 3.5, 4.0, 4.5].map((rate) => (
-              <TouchableOpacity 
-                key={rate} 
-                style={[styles.ratingChip, minRating === rate && styles.activeChip]}
-                onPress={() => { triggerHaptic(); setMinRating(rate); }}
-              >
-                <Text style={[styles.chipText, minRating === rate && styles.activeChipText]}>
-                  {rate === 0 ? 'Any' : `⭐ ${rate}+`}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {[0, 3.5, 4.0, 4.5].map((rate) => {
+              const isActive = minRating === rate;
+              return (
+                <TouchableOpacity 
+                  key={rate} 
+                  style={[
+                    styles.ratingChip, 
+                    isActive ? { backgroundColor: Colors.primary } : { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)' }
+                  ]}
+                  onPress={() => { triggerHaptic(); setMinRating(rate); }}
+                >
+                  <Text style={[styles.chipText, isActive ? { color: '#FFFFFF' } : { color: isDark ? '#A0A5B5' : '#4E5464' }]}>
+                    {rate === 0 ? 'Any' : `⭐ ${rate}+`}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           <View style={styles.togglesRow}>
             <TouchableOpacity 
-              style={[styles.toggleBadge, parkingRequired && styles.activeToggleBadge]}
+              style={[
+                styles.toggleBadge, 
+                parkingRequired ? { backgroundColor: Colors.success } : { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)' }
+              ]}
               onPress={() => { triggerHaptic(); setParkingRequired(!parkingRequired); }}
             >
               <Ionicons name="car" size={16} color={parkingRequired ? '#FFFFFF' : '#FFB800'} style={{ marginRight: 4 }} />
-              <Text style={[styles.toggleBadgeText, parkingRequired && styles.activeToggleBadgeText]}>Parking Available</Text>
+              <Text style={[styles.toggleBadgeText, { color: parkingRequired ? '#FFFFFF' : (isDark ? '#A0A5B5' : '#4E5464') }]}>Parking Available</Text>
             </TouchableOpacity>
 
             <TouchableOpacity 
-              style={[styles.toggleBadge, familyRequired && styles.activeToggleBadge]}
+              style={[
+                styles.toggleBadge, 
+                familyRequired ? { backgroundColor: Colors.primary } : { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)' }
+              ]}
               onPress={() => { triggerHaptic(); setFamilyRequired(!familyRequired); }}
             >
               <Ionicons name="people" size={16} color={familyRequired ? '#FFFFFF' : '#00C896'} style={{ marginRight: 4 }} />
-              <Text style={[styles.toggleBadgeText, familyRequired && styles.activeToggleBadgeText]}>Family Friendly</Text>
+              <Text style={[styles.toggleBadgeText, { color: familyRequired ? '#FFFFFF' : (isDark ? '#A0A5B5' : '#4E5464') }]}>Family Friendly</Text>
             </TouchableOpacity>
           </View>
         </GlassCard>
@@ -154,21 +197,69 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onSelectPlace, userC
       {/* Horizontal Categories Scroll */}
       <View style={styles.categoriesContainer}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesScroll}>
-          <TouchableOpacity 
-            style={[styles.catChip, !selectedCategory && styles.catChipActive, { backgroundColor: isDark ? '#1A1D24' : '#EAECEF' }]}
-            onPress={() => { triggerHaptic(); setSelectedCategory(null); }}
-          >
-            <Text style={[styles.catChipText, !selectedCategory && styles.catChipTextActive, { color: isDark ? '#A0A5B5' : '#4E5464' }]}>All</Text>
-          </TouchableOpacity>
-          {categories.map((cat) => (
-            <TouchableOpacity 
-              key={cat} 
-              style={[styles.catChip, selectedCategory === cat && styles.catChipActive, { backgroundColor: isDark ? '#1A1D24' : '#EAECEF' }]}
-              onPress={() => { triggerHaptic(); setSelectedCategory(cat); }}
-            >
-              <Text style={[styles.catChipText, selectedCategory === cat && styles.catChipTextActive, { color: isDark ? '#A0A5B5' : '#4E5464' }]}>{cat}</Text>
-            </TouchableOpacity>
-          ))}
+          {(() => {
+            const isAllActive = !selectedCategory;
+            return (
+              <TouchableOpacity 
+                onPress={() => { triggerHaptic(); setSelectedCategory(null); }}
+                activeOpacity={0.8}
+              >
+                {isAllActive ? (
+                  <LinearGradient
+                    colors={Colors.gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.catChip}
+                  >
+                    <Text style={[styles.catChipText, { color: '#FFFFFF' }]}>All</Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={[
+                    styles.catChip, 
+                    { 
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)', 
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(99, 102, 241, 0.12)', 
+                      borderWidth: 1 
+                    }
+                  ]}>
+                    <Text style={[styles.catChipText, { color: isDark ? '#A0A5B5' : '#4E5464' }]}>All</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })()}
+          {categories.map((cat) => {
+            const isActive = selectedCategory === cat;
+            return (
+              <TouchableOpacity 
+                key={cat} 
+                onPress={() => { triggerHaptic(); setSelectedCategory(cat); }}
+                activeOpacity={0.8}
+              >
+                {isActive ? (
+                  <LinearGradient
+                    colors={Colors.gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.catChip}
+                  >
+                    <Text style={[styles.catChipText, { color: '#FFFFFF' }]}>{cat}</Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={[
+                    styles.catChip, 
+                    { 
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)', 
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(99, 102, 241, 0.12)', 
+                      borderWidth: 1 
+                    }
+                  ]}>
+                    <Text style={[styles.catChipText, { color: isDark ? '#A0A5B5' : '#4E5464' }]}>{cat}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       </View>
 
@@ -192,43 +283,55 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onSelectPlace, userC
               activeOpacity={0.9} 
               onPress={() => onSelectPlace(place.id)}
             >
-              <View style={[
-                styles.placeCard, 
-                { 
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                }
-              ]}>
-                <View style={styles.cardRow}>
-                  <View style={styles.cardDetails}>
-                    <View style={styles.badgeRow}>
-                      <View style={styles.categoryBadge}>
-                        <Text style={styles.categoryBadgeText}>{place.category}</Text>
+              <GlassCard style={{ marginBottom: 16 }}>
+                <View style={[
+                  styles.placeCard, 
+                  { 
+                    backgroundColor: 'transparent',
+                    borderColor: 'transparent',
+                    borderWidth: 0,
+                    marginBottom: 0,
+                  }
+                ]}>
+                  <View style={styles.cardRow}>
+                    <View style={styles.cardDetails}>
+                      <View style={styles.badgeRow}>
+                        <View style={styles.categoryBadge}>
+                          <Text style={styles.categoryBadgeText}>{place.category}</Text>
+                        </View>
+                        <Text style={styles.distanceText}>📍 {distance} km away</Text>
                       </View>
-                      <Text style={styles.distanceText}>📍 {distance} km away</Text>
+                      <Text style={[styles.placeName, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>{place.name}</Text>
+                      <Text style={styles.placeAddress} numberOfLines={1}>{place.address}</Text>
+                      <View style={styles.ratingRowBottom}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                          <Text style={styles.ratingText}>⭐ {place.overallRating || 'New'}</Text>
+                          <Text style={styles.reviewsCountText}>({place.reviewsCount} reviews)</Text>
+                        </View>
+                        <View style={styles.searchUploader}>
+                          <Image source={{ uri: getUploaderAvatar(place.submittedBy) }} style={styles.searchUploaderAvatar} />
+                          <Text style={styles.searchUploaderText} numberOfLines={1}>Uploaded by @{place.submittedBy}</Text>
+                        </View>
+                      </View>
                     </View>
-                    <Text style={[styles.placeName, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>{place.name}</Text>
-                    <Text style={styles.placeAddress} numberOfLines={1}>{place.address}</Text>
-                    <View style={styles.ratingRowBottom}>
-                      <Text style={styles.ratingText}>⭐ {place.overallRating || 'New'}</Text>
-                      <Text style={styles.reviewsCountText}>({place.reviewsCount} reviews)</Text>
+                    <View style={styles.imgWrapper}>
+                      <Image source={{ uri: place.coverImage }} style={styles.imgPlaceholder} />
                     </View>
-                  </View>
-                  <View style={styles.imgWrapper}>
-                    <Image source={{ uri: place.coverImage }} style={styles.imgPlaceholder} />
                   </View>
                 </View>
-              </View>
+              </GlassCard>
             </TouchableOpacity>
           );
         })}
 
         {filteredPlaces.length === 0 && (
-          <View style={styles.emptyContainer}>
-            <Ionicons name="search-outline" size={64} color={isDark ? '#232732' : '#EAECEF'} />
-            <Text style={[styles.emptyTitle, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>No Spots Found</Text>
-            <Text style={styles.emptySubtitle}>Try expanding your search query or adjusting filters.</Text>
-          </View>
+          <GlassCard style={{ padding: 24, alignItems: 'center' }}>
+            <View style={[styles.emptyContainer, { marginTop: 0 }]}>
+              <Ionicons name="search-outline" size={64} color={isDark ? '#232732' : '#EAECEF'} />
+              <Text style={[styles.emptyTitle, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>No Spots Found</Text>
+              <Text style={styles.emptySubtitle}>Try expanding your search query or adjusting filters.</Text>
+            </View>
+          </GlassCard>
         )}
       </ScrollView>
     </View>
@@ -425,6 +528,23 @@ const styles = StyleSheet.create({
   ratingRowBottom: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  searchUploader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxWidth: 140,
+  },
+  searchUploaderAvatar: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginRight: 4,
+  },
+  searchUploaderText: {
+    fontSize: 9,
+    color: '#8A92A6',
+    fontWeight: '500',
   },
   ratingText: {
     color: '#FFB800',

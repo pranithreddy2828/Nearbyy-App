@@ -14,19 +14,19 @@ export const Colors = {
   
   // Theme-specific colors
   dark: {
-    background: '#090D16', // Obsidian Midnight
+    background: '#000000', // Obsidian Midnight -> Pure Black
     cardBg: ['rgba(17, 24, 39, 0.75)', 'rgba(9, 13, 22, 0.9)'] as [string, string],
     border: 'rgba(255, 255, 255, 0.08)',
     textPrimary: '#F8FAFC', // Slate 50
     textSecondary: '#CBD5E1', // Slate 300
     textMuted: '#64748B', // Slate 500
-    navBg: 'rgba(9, 13, 22, 0.85)',
+    navBg: 'rgba(0, 0, 0, 0.85)',
     activeNavItem: 'rgba(99, 102, 241, 0.15)',
   },
   light: {
-    background: '#F5F7FB', // Slate Lavender White
+    background: '#FFFFFF', // Slate Lavender White -> Pure White
     cardBg: ['rgba(255, 255, 255, 0.92)', 'rgba(240, 242, 253, 0.95)'] as [string, string],
-    border: 'rgba(99, 102, 241, 0.08)',
+    border: 'rgba(99, 102, 241, 0.15)',
     textPrimary: '#0F172A', // Slate 900
     textSecondary: '#475569', // Slate 600
     textMuted: '#94A3B8', // Slate 400

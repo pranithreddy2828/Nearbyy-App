@@ -53,22 +53,27 @@ export const AdminDashboardScreen: React.FC<AdminDashboardScreenProps> = ({ onBa
       {/* Analytics Cards */}
       <View style={styles.metricsRow}>
         {metrics.map((m, idx) => (
-          <View key={idx} style={[
-            styles.metricCard,
-            {
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-            }
-          ]}>
-            <View style={styles.metricHeader}>
-              <View style={[styles.iconBox, { backgroundColor: `${m.color}20` }]}>
-                <Ionicons name={m.icon as any} size={18} color={m.color} />
+          <GlassCard key={idx} style={{ flex: 0.31 }}>
+            <View style={[
+              styles.metricCard,
+              {
+                backgroundColor: 'transparent',
+                borderColor: 'transparent',
+                borderWidth: 0,
+                flex: 1,
+                padding: 10,
+              }
+            ]}>
+              <View style={styles.metricHeader}>
+                <View style={[styles.iconBox, { backgroundColor: `${m.color}20` }]}>
+                  <Ionicons name={m.icon as any} size={18} color={m.color} />
+                </View>
+                <Text style={styles.metricChange}>{m.change}</Text>
               </View>
-              <Text style={styles.metricChange}>{m.change}</Text>
+              <Text style={[styles.metricValue, { color: isDark ? '#FFFFFF' : '#1A1D24', fontSize: 16 }]}>{m.value}</Text>
+              <Text style={styles.metricTitle}>{m.title}</Text>
             </View>
-            <Text style={[styles.metricValue, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>{m.value}</Text>
-            <Text style={styles.metricTitle}>{m.title}</Text>
-          </View>
+          </GlassCard>
         ))}
       </View>
 

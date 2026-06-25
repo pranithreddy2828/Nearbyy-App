@@ -15,11 +15,12 @@ interface ProfileScreenProps {
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onSelectPlace, onOpenAdmin }) => {
-  const { user, collections, leaderboard, places, createCollection, updateProfile, logout, theme, triggerHaptic } = useApp();
+  const { user, collections, leaderboard, places, createCollection, updateProfile, logout, theme, toggleTheme, triggerHaptic } = useApp();
   const isDark = theme === 'dark';
 
   const [activeTab, setActiveTab] = useState<'collections' | 'leaderboard'>('collections');
   const [createModalVisible, setCreateModalVisible] = useState(false);
+  const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [editProfileModalVisible, setEditProfileModalVisible] = useState(false);
   const [pointsHelpVisible, setPointsHelpVisible] = useState(false);
   const [levelHelpVisible, setLevelHelpVisible] = useState(false);
@@ -129,7 +130,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onSelectPlace, onO
             style={styles.coverBanner}
           />
         )}
-        <Image source={{ uri: user.profilePicture }} style={styles.avatarRedesign} />
+        <Image source={{ uri: user.profilePicture }} style={[styles.avatarRedesign, { borderColor: isDark ? Colors.dark.background : Colors.light.background }]} />
       </View>
 
       <View style={styles.profileBody}>
@@ -206,116 +207,104 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onSelectPlace, onO
                   backgroundColor: isDark ? '#232732' : '#F2F4F7',
                   borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
                   borderWidth: 1,
-                  marginBottom: 10,
                 }
               ]} 
               onPress={() => { 
                 triggerHaptic(); 
-                setTempName(user.name);
-                setTempProfilePic(user.profilePicture);
-                setTempCoverPhoto(user.coverPhoto || '');
-                setTempBio(user.bio); 
-                setTempYoutube(user.socialLinks?.youtube || '');
-                setTempInstagram(user.socialLinks?.instagram || '');
-                setTempFacebook(user.socialLinks?.facebook || '');
-                setTempEmail(user.socialLinks?.email || '');
-                setEditProfileModalVisible(true); 
+                setSettingsModalVisible(true); 
               }}
             >
-              <Ionicons name="create" size={18} color={isDark ? '#FFFFFF' : '#1A1D24'} style={{ marginRight: 8 }} />
-              <Text style={[styles.actionBtnTextPrimary, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>Edit Profile</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={[
-                styles.actionBtnWide, 
-                { 
-                  backgroundColor: isDark ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.05)',
-                  borderColor: isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.15)',
-                  borderWidth: 1,
-                }
-              ]} 
-              onPress={() => { triggerHaptic(); logout(); }}
-            >
-              <Ionicons name="log-out" size={18} color={Colors.danger} style={{ marginRight: 8 }} />
-              <Text style={[styles.actionBtnTextPrimary, { color: Colors.danger }]}>Logout</Text>
+              <Ionicons name="settings-outline" size={18} color={isDark ? '#FFFFFF' : '#1A1D24'} style={{ marginRight: 8 }} />
+              <Text style={[styles.actionBtnTextPrimary, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>Settings</Text>
             </TouchableOpacity>
           </View>
         </View>
 
       {/* Premium Stats Grid Row */}
       <View style={styles.statsGridRow}>
-        <View style={[
-          styles.statCell, 
-          {
-            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-            borderWidth: 1,
-          }
-        ]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-            <Text style={[styles.statLabel, { marginBottom: 0 }]}>Points</Text>
-            <TouchableOpacity onPress={() => { triggerHaptic(); setPointsHelpVisible(true); }} style={{ marginLeft: 6, padding: 2 }}>
-              <Ionicons name="help-circle-outline" size={14} color={isDark ? '#A0A5B5' : '#5B6275'} />
-            </TouchableOpacity>
+        <GlassCard style={{ flex: 1, marginRight: 6 }}>
+          <View style={[
+            styles.statCell, 
+            {
+              backgroundColor: 'transparent',
+              borderColor: 'transparent',
+              borderWidth: 0,
+            }
+          ]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+              <Text style={[styles.statLabel, { marginBottom: 0 }]}>Points</Text>
+              <TouchableOpacity onPress={() => { triggerHaptic(); setPointsHelpVisible(true); }} style={{ marginLeft: 6, padding: 2 }}>
+                <Ionicons name="help-circle-outline" size={14} color={isDark ? '#A0A5B5' : '#5B6275'} />
+              </TouchableOpacity>
+            </View>
+            <Text style={[styles.statValue, { color: '#FFB800' }]}>{user.reputationPoints} XP</Text>
           </View>
-          <Text style={[styles.statValue, { color: '#FFB800' }]}>{user.reputationPoints} XP</Text>
-        </View>
-        <View style={[
-          styles.statCell,
-          {
-            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-            borderWidth: 1,
-          }
-        ]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-            <Text style={[styles.statLabel, { marginBottom: 0 }]}>Level</Text>
-            <TouchableOpacity onPress={() => { triggerHaptic(); setLevelHelpVisible(true); }} style={{ marginLeft: 6, padding: 2 }}>
-              <Ionicons name="help-circle-outline" size={14} color={isDark ? '#A0A5B5' : '#5B6275'} />
-            </TouchableOpacity>
-          </View>
-          <Text style={[styles.statValue, { color: Colors.success }]}>Tier {currentLevelNumber}</Text>
-        </View>
-        <TouchableOpacity 
-          style={[
+        </GlassCard>
+
+        <GlassCard style={{ flex: 1, marginRight: 6 }}>
+          <View style={[
             styles.statCell,
             {
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-              borderWidth: 1,
+              backgroundColor: 'transparent',
+              borderColor: 'transparent',
+              borderWidth: 0,
             }
-          ]}
-          onPress={() => { triggerHaptic(); setSavedPlacesModalVisible(true); }}
-        >
-          <Text style={styles.statLabel}>Saved</Text>
-          <Text style={[styles.statValue, { color: Colors.primary }]}>{user.savedPlaces.length} spots</Text>
-        </TouchableOpacity>
+          ]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+              <Text style={[styles.statLabel, { marginBottom: 0 }]}>Level</Text>
+              <TouchableOpacity onPress={() => { triggerHaptic(); setLevelHelpVisible(true); }} style={{ marginLeft: 6, padding: 2 }}>
+                <Ionicons name="help-circle-outline" size={14} color={isDark ? '#A0A5B5' : '#5B6275'} />
+              </TouchableOpacity>
+            </View>
+            <Text style={[styles.statValue, { color: Colors.success }]}>Tier {currentLevelNumber}</Text>
+          </View>
+        </GlassCard>
+
+        <GlassCard style={{ flex: 1 }}>
+          <TouchableOpacity 
+            style={[
+              styles.statCell,
+              {
+                backgroundColor: 'transparent',
+                borderColor: 'transparent',
+                borderWidth: 0,
+              }
+            ]}
+            onPress={() => { triggerHaptic(); setSavedPlacesModalVisible(true); }}
+          >
+            <Text style={styles.statLabel}>Saved</Text>
+            <Text style={[styles.statValue, { color: Colors.primary }]}>{user.savedPlaces.length} spots</Text>
+          </TouchableOpacity>
+        </GlassCard>
       </View>
 
       {/* Gamification Progress Bar Card */}
-      <View style={[
-        styles.xpCard,
-        {
-          backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-          borderWidth: 1,
-        }
-      ]}>
-        <View style={styles.xpTextRow}>
-          <Text style={styles.xpLabel}>Tier Progress</Text>
-          <Text style={styles.xpVal}>{currentXP} / {levelMaxXP} XP</Text>
+      <GlassCard style={{ marginHorizontal: 16, marginBottom: 16 }}>
+        <View style={[
+          styles.xpCard,
+          {
+            backgroundColor: 'transparent',
+            borderColor: 'transparent',
+            borderWidth: 0,
+            marginBottom: 0,
+            marginHorizontal: 0,
+          }
+        ]}>
+          <View style={styles.xpTextRow}>
+            <Text style={styles.xpLabel}>Tier Progress</Text>
+            <Text style={styles.xpVal}>{currentXP} / {levelMaxXP} XP</Text>
+          </View>
+          <View style={[styles.xpBarBackground, { backgroundColor: isDark ? '#232732' : '#EAECEF' }]}>
+            <LinearGradient 
+              colors={Colors.gradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={[styles.xpBarFill, { width: `${progressPercent}%` }]} 
+            />
+          </View>
+          <Text style={styles.xpSub}>Earn 1000 XP per tier by uploading spots (+25 XP) or leaving reviews (+10 XP).</Text>
         </View>
-        <View style={[styles.xpBarBackground, { backgroundColor: isDark ? '#232732' : '#EAECEF' }]}>
-          <LinearGradient 
-            colors={Colors.gradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={[styles.xpBarFill, { width: `${progressPercent}%` }]} 
-          />
-        </View>
-        <Text style={styles.xpSub}>Earn 1000 XP per tier by uploading spots (+25 XP) or leaving reviews (+10 XP).</Text>
-      </View>
+      </GlassCard>
 
       {/* Tabs */}
       <View style={styles.tabsRow}>
@@ -341,7 +330,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onSelectPlace, onO
       {activeTab === 'collections' && (
         <View style={styles.collectionsSection}>
           <TouchableOpacity 
-            style={styles.addCollectionBtn}
+            style={[
+              styles.addCollectionBtn,
+              {
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.05)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(99, 102, 241, 0.12)',
+                borderWidth: 1,
+              }
+            ]}
             onPress={() => { triggerHaptic(); setCreateModalVisible(true); }}
           >
             <Ionicons name="add" size={20} color={Colors.primary} />
@@ -349,87 +345,95 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onSelectPlace, onO
           </TouchableOpacity>
 
           {collections.map((col) => (
-            <View key={col.id} style={[
-              styles.collectionCard,
-              {
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                borderWidth: 1,
-              }
-            ]}>
-              <ImageBackground source={{ uri: col.coverImage }} style={styles.collectionCover}>
-                <LinearGradient
-                  colors={['rgba(9, 13, 22, 0.15)', 'rgba(9, 13, 22, 0.85)']}
-                  style={styles.collectionOverlay}
-                >
-                  <View style={styles.colHeaderRow}>
-                    <Text style={styles.colTitle}>{col.name}</Text>
-                    <View style={styles.colCountBadge}>
-                      <Text style={styles.colCountText}>{col.placeIds.length} spots</Text>
+            <GlassCard key={col.id} style={{ marginBottom: 16, marginHorizontal: 16 }}>
+              <View style={[
+                styles.collectionCard,
+                {
+                  backgroundColor: 'transparent',
+                  borderColor: 'transparent',
+                  borderWidth: 0,
+                  marginBottom: 0,
+                  marginHorizontal: 0,
+                }
+              ]}>
+                <ImageBackground source={{ uri: col.coverImage }} style={styles.collectionCover}>
+                  <LinearGradient
+                    colors={['rgba(9, 13, 22, 0.15)', 'rgba(9, 13, 22, 0.85)']}
+                    style={styles.collectionOverlay}
+                  >
+                    <View style={styles.colHeaderRow}>
+                      <Text style={styles.colTitle}>{col.name}</Text>
+                      <View style={styles.colCountBadge}>
+                        <Text style={styles.colCountText}>{col.placeIds.length} spots</Text>
+                      </View>
                     </View>
-                  </View>
-                </LinearGradient>
-              </ImageBackground>
-              <View style={styles.colDetailsRow}>
-                <Text style={styles.colDesc} numberOfLines={2}>{col.description}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.colPlacesScroll}>
-                  {col.placeIds.map((placeId) => {
-                    const place = places.find(p => p.id === placeId);
-                    if (!place) return null;
-                    return (
-                      <TouchableOpacity 
-                        key={place.id}
-                        style={styles.miniPlaceChip}
-                        onPress={() => onSelectPlace(place.id)}
-                      >
-                        <Text style={styles.miniPlaceName}>{place.name}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
+                  </LinearGradient>
+                </ImageBackground>
+                <View style={styles.colDetailsRow}>
+                  <Text style={styles.colDesc} numberOfLines={2}>{col.description}</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.colPlacesScroll}>
+                    {col.placeIds.map((placeId) => {
+                      const place = places.find(p => p.id === placeId);
+                      if (!place) return null;
+                      return (
+                        <TouchableOpacity 
+                          key={place.id}
+                          style={styles.miniPlaceChip}
+                          onPress={() => onSelectPlace(place.id)}
+                        >
+                          <Text style={styles.miniPlaceName}>{place.name}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
               </View>
-            </View>
+            </GlassCard>
           ))}
         </View>
       )}
 
       {/* Tab Content: Leaderboard */}
       {activeTab === 'leaderboard' && (
-        <View style={[
-          styles.leaderboardCard,
-          {
-            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0, 0, 0, 0.01)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-            borderWidth: 1,
-          }
-        ]}>
-          <Text style={[styles.leadTitle, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>Top Hyderabad Curators</Text>
-          <View style={styles.leadHeader}>
-            <Text style={styles.colHeaderRank}>Rank</Text>
-            <Text style={styles.colHeaderUser}>User</Text>
-            <Text style={styles.colHeaderXP}>Points</Text>
-          </View>
-          {leaderboard.map((lead, idx) => {
-            const rank = idx + 1;
-            const rankColors = rank === 1 ? '#FFD700' : rank === 2 ? '#C0C0C0' : rank === 3 ? '#CD7F32' : '#64748B';
-            const isSelf = lead.username === user.username;
-            return (
-              <View key={idx} style={[styles.leadRow, isSelf && styles.leadRowSelf]}>
-                <View style={[styles.rankBadge, { backgroundColor: rank <= 3 ? `${rankColors}15` : 'transparent' }]}>
-                  <Text style={[styles.leadRankText, { color: rankColors }]}>#{rank}</Text>
-                </View>
-                <View style={styles.leadUserCell}>
-                  <Image source={{ uri: lead.profilePicture }} style={styles.miniAvatar} />
-                  <View>
-                    <Text style={[styles.leadName, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>@{lead.username}</Text>
-                    <Text style={styles.leadBadgeTextMini}>{lead.badge}</Text>
+        <GlassCard style={{ marginHorizontal: 16, marginBottom: 16 }}>
+          <View style={[
+            styles.leaderboardCard,
+            {
+              backgroundColor: 'transparent',
+              borderColor: 'transparent',
+              borderWidth: 0,
+              marginBottom: 0,
+              marginHorizontal: 0,
+            }
+          ]}>
+            <Text style={[styles.leadTitle, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>Top Hyderabad Curators</Text>
+            <View style={styles.leadHeader}>
+              <Text style={styles.colHeaderRank}>Rank</Text>
+              <Text style={styles.colHeaderUser}>User</Text>
+              <Text style={styles.colHeaderXP}>Points</Text>
+            </View>
+            {leaderboard.map((lead, idx) => {
+              const rank = idx + 1;
+              const rankColors = rank === 1 ? '#FFD700' : rank === 2 ? '#C0C0C0' : rank === 3 ? '#CD7F32' : '#64748B';
+              const isSelf = lead.username === user.username;
+              return (
+                <View key={idx} style={[styles.leadRow, isSelf && styles.leadRowSelf]}>
+                  <View style={[styles.rankBadge, { backgroundColor: rank <= 3 ? `${rankColors}15` : 'transparent' }]}>
+                    <Text style={[styles.leadRankText, { color: rankColors }]}>#{rank}</Text>
                   </View>
+                  <View style={styles.leadUserCell}>
+                    <Image source={{ uri: lead.profilePicture }} style={styles.miniAvatar} />
+                    <View>
+                      <Text style={[styles.leadName, { color: isDark ? '#FFFFFF' : '#1A1D24' }]}>@{lead.username}</Text>
+                      <Text style={styles.leadBadgeTextMini}>{lead.badge}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.leadPoints}>{lead.points} XP</Text>
                 </View>
-                <Text style={styles.leadPoints}>{lead.points} XP</Text>
-              </View>
-            );
-          })}
-        </View>
+              );
+            })}
+          </View>
+        </GlassCard>
       )}
 
       {/* Modal: Create Collection */}
@@ -888,6 +892,176 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ onSelectPlace, onO
             </View>
           </TouchableOpacity>
         </TouchableOpacity>
+      </Modal>
+
+      {/* Modal: Settings */}
+      <Modal visible={settingsModalVisible} animationType="slide" transparent={false}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? Colors.dark.background : Colors.light.background }}>
+          <View style={{ flex: 1, backgroundColor: isDark ? Colors.dark.background : Colors.light.background }}>
+            
+            {/* Header */}
+            <View style={{ 
+              flexDirection: 'row', 
+              justifyContent: 'space-between', 
+              alignItems: 'center', 
+              paddingHorizontal: 24, 
+              paddingVertical: 18, 
+              borderBottomWidth: 1, 
+              borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(99, 102, 241, 0.1)' 
+            }}>
+              <Text style={{ fontSize: 24, fontWeight: '900', color: isDark ? '#FFFFFF' : '#1A1D24', letterSpacing: -0.5 }}>Settings</Text>
+              <TouchableOpacity onPress={() => setSettingsModalVisible(false)} style={{ backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(99, 102, 241, 0.08)', padding: 8, borderRadius: 20 }}>
+                <Ionicons name="close" size={20} color={isDark ? '#A0A5B5' : '#5B6275'} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, paddingBottom: 60 }} showsVerticalScrollIndicator={false}>
+              
+              <Text style={{ fontSize: 12, fontWeight: 'bold', color: isDark ? '#8E9AA8' : '#5B6275', letterSpacing: 1, marginBottom: 12, textTransform: 'uppercase' }}>Preferences</Text>
+              
+              <View style={{ backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(99, 102, 241, 0.03)', borderWidth: 1, borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(99, 102, 241, 0.15)', borderRadius: 20, padding: 16, marginBottom: 24 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                  <View style={{ flex: 1, marginRight: 12 }}>
+                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: isDark ? '#FFFFFF' : '#1A1D24' }}>App Theme</Text>
+                    <Text style={{ fontSize: 12, color: isDark ? '#A0A5B5' : '#5B6275', marginTop: 2 }}>Select your visual theme preference</Text>
+                  </View>
+                  <Ionicons name="color-palette-outline" size={22} color={Colors.primary} />
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 12 }}>
+                  {/* Light Theme Button */}
+                  <TouchableOpacity 
+                    onPress={() => {
+                      triggerHaptic();
+                      if (theme !== 'light') toggleTheme();
+                    }}
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: theme === 'light' ? '#FFFFFF' : (isDark ? '#1E2229' : '#F8FAFC'),
+                      borderColor: theme === 'light' ? Colors.primary : (isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.12)'),
+                      borderWidth: 2,
+                      borderRadius: 12,
+                      paddingVertical: 12,
+                      shadowColor: '#000',
+                      shadowOpacity: theme === 'light' ? 0.08 : 0,
+                      shadowRadius: 4,
+                      shadowOffset: { width: 0, height: 2 },
+                      elevation: theme === 'light' ? 2 : 0,
+                    }}
+                  >
+                    <Ionicons 
+                      name="sunny" 
+                      size={18} 
+                      color={theme === 'light' ? Colors.primary : (isDark ? '#64748B' : '#94A3B8')} 
+                      style={{ marginRight: 8 }} 
+                    />
+                    <Text style={{ 
+                      fontSize: 14, 
+                      fontWeight: '700', 
+                      color: theme === 'light' ? Colors.primary : (isDark ? '#8E9AA8' : '#64748B')
+                    }}>Light</Text>
+                  </TouchableOpacity>
+
+                  {/* Dark Theme Button */}
+                  <TouchableOpacity 
+                    onPress={() => {
+                      triggerHaptic();
+                      if (theme !== 'dark') toggleTheme();
+                    }}
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: theme === 'dark' ? '#000000' : (isDark ? '#1E2229' : '#F8FAFC'),
+                      borderColor: theme === 'dark' ? Colors.primary : (isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(99, 102, 241, 0.12)'),
+                      borderWidth: 2,
+                      borderRadius: 12,
+                      paddingVertical: 12,
+                      shadowColor: '#000',
+                      shadowOpacity: theme === 'dark' ? 0.25 : 0,
+                      shadowRadius: 4,
+                      shadowOffset: { width: 0, height: 2 },
+                      elevation: theme === 'dark' ? 2 : 0,
+                    }}
+                  >
+                    <Ionicons 
+                      name="moon" 
+                      size={18} 
+                      color={theme === 'dark' ? Colors.primary : (isDark ? '#64748B' : '#94A3B8')} 
+                      style={{ marginRight: 8 }} 
+                    />
+                    <Text style={{ 
+                      fontSize: 14, 
+                      fontWeight: '700', 
+                      color: theme === 'dark' ? Colors.primary : (isDark ? '#8E9AA8' : '#64748B')
+                    }}>Dark</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <Text style={{ fontSize: 12, fontWeight: 'bold', color: isDark ? '#8E9AA8' : '#5B6275', letterSpacing: 1, marginBottom: 12, textTransform: 'uppercase', marginTop: 10 }}>Account</Text>
+
+              <View style={{ backgroundColor: isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(99, 102, 241, 0.03)', borderWidth: 1, borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(99, 102, 241, 0.15)', borderRadius: 20, padding: 16 }}>
+                {/* Edit Profile Row */}
+                <TouchableOpacity 
+                  style={{ 
+                    flexDirection: 'row', 
+                    alignItems: 'center', 
+                    justifyContent: 'space-between',
+                    paddingVertical: 12,
+                    borderBottomWidth: 1,
+                    borderBottomColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(99, 102, 241, 0.1)',
+                  }}
+                  onPress={() => { 
+                    triggerHaptic(); 
+                    setSettingsModalVisible(false); 
+                    setTempName(user.name);
+                    setTempProfilePic(user.profilePicture);
+                    setTempCoverPhoto(user.coverPhoto || '');
+                    setTempBio(user.bio); 
+                    setTempYoutube(user.socialLinks?.youtube || '');
+                    setTempInstagram(user.socialLinks?.instagram || '');
+                    setTempFacebook(user.socialLinks?.facebook || '');
+                    setTempEmail(user.socialLinks?.email || '');
+                    setEditProfileModalVisible(true); 
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Ionicons name="create-outline" size={20} color={isDark ? '#FFFFFF' : '#1A1D24'} style={{ marginRight: 12 }} />
+                    <Text style={{ fontSize: 16, fontWeight: '600', color: isDark ? '#FFFFFF' : '#1A1D24' }}>Edit Profile</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={isDark ? '#A0A5B5' : '#5B6275'} />
+                </TouchableOpacity>
+
+                {/* Logout Row */}
+                <TouchableOpacity 
+                  style={{ 
+                    flexDirection: 'row', 
+                    alignItems: 'center', 
+                    justifyContent: 'space-between',
+                    paddingVertical: 12,
+                  }}
+                  onPress={() => { 
+                    triggerHaptic(); 
+                    setSettingsModalVisible(false); 
+                    logout(); 
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Ionicons name="log-out-outline" size={20} color={Colors.danger} style={{ marginRight: 12 }} />
+                    <Text style={{ fontSize: 16, fontWeight: '600', color: Colors.danger }}>Logout</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={Colors.danger} />
+                </TouchableOpacity>
+              </View>
+
+            </ScrollView>
+          </View>
+        </SafeAreaView>
       </Modal>
 
       </View>

@@ -24,9 +24,9 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   const colors = gradientColors || (isDark ? Colors.dark.cardBg : Colors.light.cardBg);
   const borderColor = isDark ? Colors.dark.border : Colors.light.border;
   const shadowColor = isDark ? '#000000' : '#6366F1';
-  const shadowOpacity = isDark ? 0.25 : 0.08;
-  const shadowRadius = isDark ? 18 : 16;
-  const shadowOffset = isDark ? { width: 0, height: 10 } : { width: 0, height: 8 };
+  const shadowOpacity = isDark ? 0.45 : 0.12;
+  const shadowRadius = isDark ? 24 : 20;
+  const shadowOffset = isDark ? { width: 0, height: 12 } : { width: 0, height: 8 };
 
   return (
     <View style={[

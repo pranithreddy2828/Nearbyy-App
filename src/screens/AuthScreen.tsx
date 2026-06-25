@@ -56,7 +56,7 @@ export const AuthScreen: React.FC = () => {
 
   return (
     <LinearGradient
-      colors={isDark ? ['#08090C', '#161922'] : ['#F7F9FB', '#EAECEF']}
+      colors={isDark ? [Colors.dark.background, '#161922'] : [Colors.light.background, '#EAECEF']}
       style={styles.container}
     >
       <KeyboardAvoidingView 

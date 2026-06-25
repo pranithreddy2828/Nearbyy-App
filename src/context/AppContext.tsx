@@ -39,7 +39,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
   const [places, setPlaces] = useState<Place[]>(INITIAL_PLACES);
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
   const [collections, setCollections] = useState<Collection[]>(INITIAL_COLLECTIONS);
@@ -83,7 +83,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       badge: 'Explorer',
       savedPlaces: ['1', '3'],
       following: ['secunderabad_foodie'],
-      followersCount: 5,
       role: email.toLowerCase().includes('admin') ? 'admin' : 'user',
     };
     mockUser.badge = getBadgeForPoints(mockUser.reputationPoints);
